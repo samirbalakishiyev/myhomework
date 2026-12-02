@@ -65,6 +65,14 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 16px 30px}
 .chev{font-size:30px;color:var(--g);transition:transform .2s}.blk[aria-expanded=true] .chev{transform:rotate(90deg)}
 .sent{margin-top:16px;padding:12px;border-radius:12px;background:var(--g2);font-weight:700}
 .sent.ok{background:var(--ok);color:#fff}.sent.bad{background:var(--bad);color:#fff}
+select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.filt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;margin-top:6px}
+.bar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}.bar2 .hint{margin:0;flex:1}
+.at{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.at input{width:24px;height:24px;margin-top:2px;flex:none;accent-color:var(--g)}
+.at .b{flex:1;cursor:pointer}.at .t1{display:flex;gap:8px;justify-content:space-between;font-weight:700}
+.at .t2{font-size:13px;color:var(--mut)}.at .ws{font-size:13px;color:var(--mut);margin-top:4px;display:none}.at.open .ws{display:block}
+.dang{background:var(--bad);color:#fff}
 .hide{display:none!important}
 .blocks{display:grid;gap:12px}
 .mres{font-size:14px;color:var(--mut);margin:12px 0 0}
@@ -87,8 +95,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 16px 30px}
       <label for="iName">Adın və soyadın</label>
       <input id="iName" autocomplete="name" maxlength="40" placeholder="Məsələn: Aysel Məmmədova">
       <label for="iGroup">Qrupunun adı</label>
-      <input id="iGroup" maxlength="12" placeholder="Məsələn: B2, C2, N16.2" autocapitalize="characters">
-      <div class="hint">Qrup adını müəlliminin dediyi kimi yaz.</div>
+      <select id="iGroup"><option value="">— Qrupunu seç —</option></select>
       <div class="err" id="eStart"></div>
       <button class="pri" type="submit">Yadda saxla və başla</button>
     </form>
@@ -140,8 +147,11 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 16px 30px}
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:22px">Müəllim paneli</h2><button class="tlink" data-back>Çıxış</button></div>
     <div class="hint" id="pStore"></div>
     <button class="sec" id="bRefresh" style="width:100%;margin-top:12px">Yenilə</button>
-    <div class="echips" id="pExams"></div>
-    <div class="chips" id="pGroups"></div>
+    <div class="filt">
+      <div><label for="fG">Qrup</label><select id="fG"></select></div>
+      <div><label for="fE">Test</label><select id="fE"></select></div>
+    </div>
+    <div class="bar2" id="pBar"></div>
     <div id="pList"></div>
   </section>
 </main>
@@ -197,13 +207,18 @@ function unb64(s){s=s.replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(deco
 const ord=n=>n+"-ci";
 const saveS=()=>ls(E.key,S);
 
+/* ---------- Groups ---------- */
+const GROUPS=["A1","A2","B1","B2","C1","C2","N11","N14","N16.1","N16.2","N18.1","N18.2"];
+$("iGroup").insertAdjacentHTML("beforeend",GROUPS.map(g=>`<option>${g}</option>`).join(""));
+const strip=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,"");
+function canon(g){if(GROUPS.includes(g))return g;let s=strip(g);if(/^M\d/.test(s))s="N"+s.slice(1);return GROUPS.find(x=>strip(x)===s)||null}
 /* ---------- Student flow ---------- */
 $("fStart").addEventListener("submit",e=>{e.preventDefault();
-  const n=$("iName").value.trim().replace(/\s+/g," "),g=$("iGroup").value.trim().toUpperCase().replace(/\s+/g,"");
+  const n=$("iName").value.trim().replace(/\s+/g," "),g=$("iGroup").value;
   if(n.length<2){$("eStart").textContent="Adını yaz.";return}
-  if(!g){$("eStart").textContent="Qrupunun adını yaz (məsələn: N16.2).";return}
+  if(!GROUPS.includes(g)){$("eStart").textContent="Qrupunu siyahıdan seç.";return}
   P={n,g};ls(PK,P);menu()});
-$("bChange").addEventListener("click",()=>{$("iName").value=P.n;$("iGroup").value=P.g;$("eStart").textContent="";show("vStart")});
+$("bChange").addEventListener("click",()=>{$("iName").value=P.n;$("iGroup").value=GROUPS.includes(P.g)?P.g:"";$("eStart").textContent="";show("vStart")});
 function state(x){const s=lg(x.key);return s&&s.n===P.n&&s.g===P.g?s:null}
 function menu(id){show("vMenu");$("mHi").textContent=`Salam, ${P.n} · ${P.g}`;if(id!==undefined)openBlock=id;
   $("mBlocks").innerHTML=EX.map(x=>{const s=state(x),done=s&&s.st!==false&&s.i>=x.n,at=s?(s.at||1)+(done?1:0):1,op=openBlock===x.id;
@@ -264,46 +279,69 @@ $("bRetry").addEventListener("click",()=>{const b=$("bRetry");
 $("bMenu").addEventListener("click",()=>menu(null));
 
 /* ---------- Teacher panel ---------- */
-let R=[],selE=EX[0].id,sel=null,openId=null,TK="",poll=0;
+let R=[],fG="",fE="",openId=null,TK="",poll=0,picked=new Set(),sure=false,fixed=new Set();
 const eOf=r=>String(r.e||"6162");
+const UNK="?";
+const post=b=>fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)});
 $("bTeacher").addEventListener("click",()=>{$("iCode").value="";$("eLogin").textContent="";show("vLogin");$("iCode").focus()});
 document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{clearInterval(poll);route()}));
 async function load(){const r=await fetch(API+"?key="+encodeURIComponent(TK)+"&_="+Date.now());const j=await r.json();if(!j.ok)throw new Error(j.error||"kod");
-  return (j.rows||[]).filter(r=>r&&r.id).map(r=>({id:String(r.id),e:String(r.e||"6162"),n:String(r.n||"?"),g:String(r.g||"?").toUpperCase(),a:Number(r.a)||1,s:Number(r.s)||0,
-    w:Array.isArray(r.w)?r.w.map(Number):String(r.w||"").split(/[,\s]+/).filter(Boolean).map(Number),t:Number(r.t)||Date.now()}))}
+  return (j.rows||[]).filter(r=>r&&r.id).map(r=>{const g0=String(r.g||"?").toUpperCase();return{id:String(r.id),e:String(r.e||"6162"),n:String(r.n||"?"),g0,g:canon(g0)||UNK,a:Number(r.a)||1,s:Number(r.s)||0,
+    w:Array.isArray(r.w)?r.w.map(Number):String(r.w||"").split(/[,\s]+/).filter(Boolean).map(Number),t:Number(r.t)||Date.now()}})}
+function autofix(){const by={};for(const r of R)if(r.g!==UNK&&r.g!==r.g0&&!fixed.has(r.id)){(by[r.g]=by[r.g]||[]).push(r.id);fixed.add(r.id)}
+  for(const g in by)post({action:"setgroup",key:TK,ids:by[g],g}).catch(()=>{})}
 $("fLogin").addEventListener("submit",async e=>{e.preventDefault();TK=$("iCode").value.trim();$("eLogin").textContent="Yoxlanılır…";
   try{R=await load()}catch(x){$("eLogin").textContent=x.message==="kod"?"Kod yanlışdır.":"Bağlantı alınmadı, interneti yoxlayın.";return}
-  show("vPanel");stamp();draw();clearInterval(poll);poll=setInterval(refresh,30000)});
+  show("vPanel");stamp();autofix();draw();clearInterval(poll);poll=setInterval(refresh,30000)});
 function stamp(){$("pStore").textContent="Son yenilənmə: "+new Date().toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})+" · hər 30 saniyədən bir avtomatik yenilənir"}
-async function refresh(){try{R=await load();stamp();draw()}catch(e){$("pStore").textContent="Yenilənmədi, interneti yoxlayın."}}
+async function refresh(){try{const n=await load();R=n.filter(r=>!gone.has(r.id));stamp();autofix();draw()}catch(e){$("pStore").textContent="Yenilənmədi, interneti yoxlayın."}}
+const gone=new Set();
 $("bRefresh").addEventListener("click",refresh);
 function draw(){try{draw0()}catch(e){$("pList").innerHTML='<p class="err">Xəta: '+esc(e.message)+'</p>'}}
 function draw0(){
-  $("pExams").innerHTML=EX.map(x=>`<button class="chip${x.id===selE?" on":""}" data-e="${x.id}">${x.title.replace("Söz imtahanı ","")} · ${R.filter(r=>eOf(r)===x.id).length}</button>`).join("");
-  const x=exam(selE),RR=R.filter(r=>eOf(r)===selE);
-  const gs=[...new Set(RR.map(r=>r.g))].sort();if(!gs.includes(sel))sel=gs[0]||null;
-  $("pGroups").innerHTML=gs.length?gs.map(g=>`<button class="chip${g===sel?" on":""}" data-g="${esc(g)}">${esc(g)} · ${RR.filter(r=>r.g===g).length}</button>`).join(""):`<p class="hint">${x.title} üzrə hələ nəticə yoxdur.</p>`;
-  const by={};for(const r of RR.filter(r=>r.g===sel)){const k=r.n.toLocaleLowerCase("az").replace(/\s+/g," ");(by[k]=by[k]||[]).push(r)}
-  const studs=Object.entries(by).map(([k,a])=>({k,n:a[0].n,a:a.sort((p,q)=>p.t-q.t)})).sort((p,q)=>p.n.localeCompare(q.n,"az"));
-  const col=p=>p>=80?"var(--ok)":p>=50?"var(--y)":"var(--bad)";
-  $("pList").innerHTML=studs.map(st=>{
-    const head=st.a.map((r,i)=>`<span class="pct">${i?"→ ":""}${Math.round(r.s/x.n*100)}%</span>`).join(" ");
-    const last=Math.round(st.a[st.a.length-1].s/x.n*100);
-    const det=st.a.map((r,i)=>{const p=Math.round(r.s/x.n*100),d=new Date(r.t);
-      return`<div style="margin:8px 0;padding-top:6px;border-top:1px dashed var(--line)"><strong style="color:var(--ink)">${ord(i+1)} cəhd: ${r.s}/${x.n} · ${p}%</strong> <span>(${d.toLocaleDateString("az")} ${d.toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})})</span><br>${(()=>{const ws=(Array.isArray(r.w)?r.w:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<x.n);return r.s>=x.n?"Səhv yoxdur.":ws.length?"Səhvlər: "+ws.map(k=>esc(x.qs[k].w)+" — "+esc(x.qs[k].t)).join("; "):"Səhv sözlər qeydə alınmayıb."})()}<br><button class="del" data-del="${esc(r.id)}">Bu cəhdi sil</button></div>`}).join("");
-    return`<div class="row${st.k===openId?" open":""}" data-id="${esc(st.k)}"><div class="rh"><span class="n">${esc(st.n)}${st.a.length>1?` <small style="color:var(--mut);font-weight:600">· ${st.a.length} cəhd</small>`:""}</span>${head}</div>
-    <div class="meter"><i style="width:${last}%;background:${col(last)}"></i></div><div class="det">${det}</div></div>`}).join("")}
-$("pExams").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(b){selE=b.dataset.e;sel=null;openId=null;draw()}});
-$("pGroups").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(b){sel=b.dataset.g;openId=null;draw()}});
-$("pList").addEventListener("click",async e=>{const d=e.target.closest("[data-del]");
-  if(d){const id=d.dataset.del;if(d.dataset.sure!=="1"){d.dataset.sure="1";d.textContent="Silmək üçün yenidən toxunun";return}
-    try{await fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"delete",key:TK,id})})}catch(e){}
-    R=R.filter(x=>x.id!==id);draw();return}
-  const rh=e.target.closest(".rh"),row=rh&&rh.parentElement;if(row){openId=openId===row.dataset.id?null:row.dataset.id;draw()}});
+  const unk=R.filter(r=>r.g===UNK).length;
+  const gl=GROUPS.filter(g=>R.some(r=>r.g===g)).concat(GROUPS.filter(g=>!R.some(r=>r.g===g)));
+  if(!fG||(fG===UNK&&!unk))fG=gl.find(g=>R.some(r=>r.g===g))||GROUPS[0];
+  $("fG").innerHTML=gl.map(g=>{const c=R.filter(r=>r.g===g).length;return`<option value="${g}"${g===fG?" selected":""}>${g}${c?" · "+c:""}</option>`}).join("")+(unk?`<option value="${UNK}"${fG===UNK?" selected":""}>Qrupu bəlli olmayanlar · ${unk}</option>`:"");
+  const RG=R.filter(r=>r.g===fG),ex=EX.filter(x=>RG.some(r=>eOf(r)===x.id));
+  if(!ex.some(x=>x.id===fE))fE=ex[0]?ex[0].id:"";
+  $("fE").innerHTML=ex.length?ex.map(x=>`<option value="${x.id}"${x.id===fE?" selected":""}>${x.title.replace("Söz imtahanı","Test")} · ${RG.filter(r=>eOf(r)===x.id).length}</option>`).join(""):`<option value="">Test yoxdur</option>`;
+  $("fE").disabled=!ex.length;
+  const x=exam(fE),rows=x?RG.filter(r=>eOf(r)===fE):[];
+  const allR=x?R.filter(r=>eOf(r)===fE):[];
+  const key=r=>r.n.toLocaleLowerCase("az").replace(/\s+/g," ");
+  const atn=r=>allR.filter(o=>key(o)===key(r)&&o.t<=r.t).length;
+  rows.sort((p,q)=>key(p).localeCompare(key(q),"az")||p.t-q.t);
+  for(const id of [...picked])if(!rows.some(r=>r.id===id))picked.delete(id);
+  const k=picked.size;
+  $("pBar").innerHTML=!rows.length?`<p class="hint">${fG===UNK?"":fG+" qrupunda "}hələ nəticə yoxdur.</p>`:
+    `<button class="sec" id="bAll">${k===rows.length?"Seçimi ləğv et":"Hamısını seç"}</button>`+
+    (k?`<button class="${sure?"dang":"sec"}" id="bDel">${sure?"Silmək üçün yenidən toxun ("+k+")":"Seçilənləri sil ("+k+")"}</button>`:"")+
+    (k&&fG===UNK?`<select id="mvG" style="width:auto;flex:1"><option value="">Qrupa köçür…</option>${GROUPS.map(g=>`<option>${g}</option>`).join("")}</select>`:"")+
+    `<p class="hint">${rows.length} nəticə</p>`;
+  const col=p=>p>=80?"var(--ok)":p>=50?"#c99700":"var(--bad)";
+  $("pList").innerHTML=rows.map(r=>{const p=Math.round(r.s/x.n*100),d=new Date(r.t),ws=r.w.filter(k=>Number.isInteger(k)&&k>=0&&k<x.n);
+    const wt=r.s>=x.n?"Səhv yoxdur.":ws.length?"Səhvlər: "+ws.map(k=>esc(x.qs[k].w)+" — "+esc(x.qs[k].t)).join("; "):"Səhv sözlər qeydə alınmayıb.";
+    return`<div class="at${r.id===openId?" open":""}"><input type="checkbox" data-pick="${esc(r.id)}"${picked.has(r.id)?" checked":""} aria-label="Seç">
+      <div class="b" data-open="${esc(r.id)}"><div class="t1"><span>${esc(r.n)} · ${ord(atn(r))} cəhd</span><span style="color:${col(p)};white-space:nowrap">${r.s}/${x.n} · ${p}%</span></div>
+      <div class="t2">${d.toLocaleDateString("az")} ${d.toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})}${fG===UNK?" · yazılan qrup: "+esc(r.g0):""}</div><div class="ws">${wt}</div></div></div>`}).join("")}
+$("fG").addEventListener("change",e=>{fG=e.target.value;fE="";picked.clear();sure=false;openId=null;draw()});
+$("fE").addEventListener("change",e=>{fE=e.target.value;picked.clear();sure=false;openId=null;draw()});
+$("pList").addEventListener("change",e=>{const c=e.target.closest("[data-pick]");if(!c)return;c.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick);sure=false;draw()});
+$("pList").addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o){openId=openId===o.dataset.open?null:o.dataset.open;draw()}});
+$("pBar").addEventListener("click",async e=>{
+  if(e.target.id==="bAll"){const ids=[...document.querySelectorAll("[data-pick]")].map(c=>c.dataset.pick);if(picked.size===ids.length)picked.clear();else ids.forEach(i=>picked.add(i));sure=false;draw()}
+  if(e.target.id==="bDel"){if(!sure){sure=true;draw();return}
+    const ids=[...picked];picked.clear();sure=false;ids.forEach(i=>gone.add(i));R=R.filter(r=>!gone.has(r.id));draw();
+    for(const id of ids){try{await post({action:"delete",key:TK,id})}catch(x){}}}});
+$("pBar").addEventListener("change",async e=>{if(e.target.id!=="mvG"||!e.target.value)return;const g=e.target.value,ids=[...picked];
+  R.forEach(r=>{if(picked.has(r.id)){r.g=g;r.g0=g}});picked.clear();fG=g;fE="";draw();
+  try{await post({action:"setgroup",key:TK,ids,g})}catch(x){}});
 
 /* ---------- Start ---------- */
 function route(){
   if(!P||!P.n)return show("vStart");
+  if(!GROUPS.includes(P.g)){const c=canon(P.g);if(c){P.g=c;ls(PK,P)}else{$("iName").value=P.n;$("eStart").textContent="Qrupunu siyahıdan seç.";return show("vStart")}}
   for(const x of EX){const s=state(x);if(s&&s.st!==false&&s.i<x.n&&s.a){E=x;S=s;return ask()}}
   menu();if(qget().length)flush()}
 try{route()}catch(e){P=null;show("vStart")}
