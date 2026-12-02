@@ -317,7 +317,7 @@ function draw0(){
   $("pBar").innerHTML=!rows.length?`<p class="hint">${fG===UNK?"":fG+" qrupunda "}hələ nəticə yoxdur.</p>`:
     `<button class="sec" id="bAll">${k===rows.length?"Seçimi ləğv et":"Hamısını seç"}</button>`+
     (k?`<button class="${sure?"dang":"sec"}" id="bDel">${sure?"Silmək üçün yenidən toxun ("+k+")":"Seçilənləri sil ("+k+")"}</button>`:"")+
-    (k&&fG===UNK?`<select id="mvG" style="width:auto;flex:1"><option value="">Qrupa köçür…</option>${GROUPS.map(g=>`<option>${g}</option>`).join("")}</select>`:"")+
+    (k?`<select id="mvG" style="width:auto;flex:1"><option value="">Başqa qrupa köçür…</option>${GROUPS.filter(g=>g!==fG).map(g=>`<option>${g}</option>`).join("")}</select>`:"")+
     `<p class="hint">${rows.length} nəticə</p>`;
   const col=p=>p>=80?"var(--ok)":p>=50?"#c99700":"var(--bad)";
   $("pList").innerHTML=rows.map(r=>{const p=Math.round(r.s/x.n*100),d=new Date(r.t),ws=r.w.filter(k=>Number.isInteger(k)&&k>=0&&k<x.n);
@@ -335,7 +335,10 @@ $("pBar").addEventListener("click",async e=>{
     const ids=[...picked];picked.clear();sure=false;ids.forEach(i=>gone.add(i));R=R.filter(r=>!gone.has(r.id));draw();
     for(const id of ids){try{await post({action:"delete",key:TK,id})}catch(x){}}}});
 $("pBar").addEventListener("change",async e=>{if(e.target.id!=="mvG"||!e.target.value)return;const g=e.target.value,ids=[...picked];
-  R.forEach(r=>{if(picked.has(r.id)){r.g=g;r.g0=g}});picked.clear();fG=g;fE="";draw();
+  const nk=r=>r.n.toLocaleLowerCase("az").replace(/\s+/g," "),who=new Set(R.filter(r=>picked.has(r.id)).map(nk)),src=fG;
+  R.forEach(r=>{if(r.g===src&&who.has(nk(r))&&!ids.includes(r.id))ids.push(r.id)});
+  R.forEach(r=>{if(ids.includes(r.id)){r.g=g;r.g0=g}});picked.clear();fG=g;fE="";draw();
+  $("pStore").textContent=`${who.size} şagirdin ${ids.length} nəticəsi ${g} qrupuna köçürüldü.`;
   try{await post({action:"setgroup",key:TK,ids,g})}catch(x){}});
 
 /* ---------- Start ---------- */
