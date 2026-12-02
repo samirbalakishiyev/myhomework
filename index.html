@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Homework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, focused classroom exam on a phone
+   IDEA: a vocabulary flash-card with a running clock
+   PICTURE: the big word card itself with the 10-second bar
+   COLOUR and TYPE: teacher's green (logo) dominant, white, sunflower accent; Manrope
+   LAYOUT: one calm column, card at top, options as big tap rows */
+:root{color-scheme:light dark;--bg:light-dark(#f3f8f4,#0d1f16);--card:light-dark(#fff,#15301f);--ink:light-dark(#10241a,#e8f3ec);--mut:light-dark(#5b6f63,#9bb5a6);--g:#1f7a4d;--g2:light-dark(#e2f1e8,#1d3d2a);--y:#ffcf3f;--ok:#1f9d55;--bad:#e0483e;--line:light-dark(#d6e6dc,#2a4a37)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:14px max(5vw,16px);display:flex;align-items:center;gap:12px}
+header h1{font-size:20px;margin:0;line-height:1.1;flex:1}
+header small{display:block;font-weight:500;opacity:.85;font-size:13px}
+.logo{width:54px;height:54px;flex:none}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 6px 24px rgba(16,60,35,.08)}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.hint{color:var(--mut);font-size:13px;margin-top:4px}
+button{font:inherit;font-weight:700;min-height:48px;border-radius:12px;border:0;cursor:pointer;padding:0 18px}
+.pri{background:var(--g);color:#fff;width:100%;margin-top:18px;font-size:17px}
+.sec{background:var(--g2);color:var(--ink)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:6px}
+.rules{margin:16px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px}
+.sec-t{font-size:28px;font-variant-numeric:tabular-nums;color:var(--g)}
+.sec-t.low{color:var(--bad)}
+.bar{height:8px;background:var(--g2);border-radius:9px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;background:var(--g);width:100%}
+.word{font-size:clamp(32px,9vw,46px);font-weight:800;line-height:1.05;text-align:center;margin:18px 0 6px;text-wrap:balance}
+.pos{text-align:center;color:var(--mut);font-size:14px;margin-bottom:20px}
+.opts{display:grid;gap:10px}
+.opt{background:var(--bg);border:1.5px solid var(--line);color:var(--ink);text-align:left;font-weight:600;font-size:17px;padding:12px 16px;min-height:54px}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.prog{display:flex;gap:3px;margin-top:18px}.prog b{flex:1;height:5px;border-radius:3px;background:var(--line)}.prog b.o{background:var(--ok)}.prog b.x{background:var(--bad)}
+.score{text-align:center}
+.big{font-size:56px;font-weight:800;line-height:1;color:var(--g)}
+.wa{background:#25d366;color:#08311a;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:800;border-radius:12px;min-height:52px;margin-top:16px}
+.list{margin:14px 0 0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list li span:last-child{color:var(--mut);text-align:right}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 16px 30px}
+.tlink{background:none;color:var(--mut);text-decoration:underline;min-height:44px;font-weight:600;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{background:var(--g2);color:var(--ink);min-height:44px}.chip.on{background:var(--g);color:#fff}
+.row{border-bottom:1px solid var(--line);padding:10px 0}
+.rh{display:flex;align-items:center;gap:10px;cursor:pointer}
+.rh .n{flex:1;font-weight:700}
+.pct{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:6px;background:var(--g2);border-radius:4px;margin-top:6px;overflow:hidden}.meter i{display:block;height:100%}
+.det{font-size:14px;color:var(--mut);margin-top:6px;display:none}.row.open .det{display:block}
+.del{background:none;color:var(--bad);min-height:36px;padding:0 6px;font-size:13px}
+.blk{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);color:var(--ink);padding:18px 20px;border-radius:0;min-height:84px}
+.bi{width:52px;height:52px;flex:none;border-radius:12px;background:var(--g);color:#fff;font-weight:800;font-size:15px;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
+.chev{font-size:30px;color:var(--g);transition:transform .2s}.blk[aria-expanded=true] .chev{transform:rotate(90deg)}
+.sent{margin-top:16px;padding:12px;border-radius:12px;background:var(--g2);font-weight:700}
+.sent.ok{background:var(--ok);color:#fff}.sent.bad{background:var(--bad);color:#fff}
+.hide{display:none!important}
+.blocks{display:grid;gap:12px}
+.mres{font-size:14px;color:var(--mut);margin:12px 0 0}
+.echips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hTitle">My Homework<small id="hSub">Söz imtahanları · Samir Balakishiyev</small></h1>
+  <svg class="logo" viewBox="0 0 64 64" aria-label="SB loqosu"><circle cx="32" cy="32" r="31" fill="#fff"/><path d="M12 44c7-3 13-3 20 1 7-4 13-4 20-1v4c-7-3-13-3-20 1-7-4-13-4-20-1z" fill="#1f7a4d"/><path d="M32 45V49" stroke="#fff" stroke-width="1.5"/><text x="32" y="38" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="22" fill="#1f7a4d">SB</text></svg>
+</header>
+
+<main>
+  <div id="jsErr" class="err" style="display:none;margin-bottom:10px"></div>
+  <section id="vStart" class="card">
+    <h2 style="margin:0;font-size:24px">Xoş gəldin!</h2>
+    <form id="fStart">
+      <label for="iName">Adın və soyadın</label>
+      <input id="iName" autocomplete="name" maxlength="40" placeholder="Məsələn: Aysel Məmmədova">
+      <label for="iGroup">Qrupunun adı</label>
+      <input id="iGroup" maxlength="12" placeholder="Məsələn: B2, C2, N16.2" autocapitalize="characters">
+      <div class="hint">Qrup adını müəlliminin dediyi kimi yaz.</div>
+      <div class="err" id="eStart"></div>
+      <button class="pri" type="submit">Yadda saxla və başla</button>
+    </form>
+  </section>
+
+  <section id="vMenu" class="hide">
+    <p id="mHi" style="font-weight:700;margin:0 0 12px"></p>
+    <div class="blocks" id="mBlocks"></div>
+    <button class="tlink" id="bChange">Adı və ya qrupu dəyiş</button>
+  </section>
+
+  <section id="vQuiz" class="card hide">
+    <div class="top"><span id="qNum"></span><span class="sec-t" id="qSec">10</span></div>
+    <div class="bar"><i id="qBar"></i></div>
+    <div class="word" id="qWord"></div>
+    <div class="pos" id="qPos"></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="prog" id="qProg"></div>
+  </section>
+
+  <section id="vDone" class="card hide score">
+    <div id="dExam" style="font-weight:800;color:var(--g)"></div>
+    <div id="dWho" style="font-weight:700"></div>
+    <div class="big" id="dPct"></div>
+    <div id="dScore" style="font-weight:700;margin-top:6px"></div>
+    <div class="sent" id="dSend">Nəticə müəllimə göndərilir…</div>
+    <button class="sec hide" id="bResend" style="width:100%;margin-top:8px">Yenidən göndər</button>
+    <button class="sec" id="bRetry" style="width:100%;margin-top:12px"></button>
+    <div class="hint">Problem olubsa, imtahanı yenidən yaza bilərsən. Müəllim hər cəhdi ayrıca görəcək.</div>
+    <button class="sec" id="bMenu" style="width:100%;margin-top:10px">Bloklara qayıt</button>
+    <div id="dWrongBox" style="text-align:left;margin-top:18px">
+      <strong>Səhv etdiyin sözlər</strong>
+      <ul class="list" id="dWrong"></ul>
+    </div>
+  </section>
+
+  <section id="vLogin" class="card hide">
+    <h2 style="margin:0;font-size:22px">Müəllim paneli</h2>
+    <form id="fLogin">
+      <label for="iCode">Kod</label>
+      <input id="iCode" inputmode="numeric" maxlength="8" autocomplete="off">
+      <div class="err" id="eLogin"></div>
+      <button class="pri" type="submit">Daxil ol</button>
+    </form>
+    <button class="tlink" data-back>← Geri</button>
+  </section>
+
+  <section id="vPanel" class="card hide">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:22px">Müəllim paneli</h2><button class="tlink" data-back>Çıxış</button></div>
+    <div class="hint" id="pStore"></div>
+    <button class="sec" id="bRefresh" style="width:100%;margin-top:12px">Yenilə</button>
+    <div class="echips" id="pExams"></div>
+    <div class="chips" id="pGroups"></div>
+    <div id="pList"></div>
+  </section>
+</main>
+<footer>Created by Samir Balakishiyev · WhatsApp 055-795-86-25<br><button class="tlink" id="bTeacher">Müəllim</button></footer>
+
+<script>
+window.addEventListener("error",e=>{const b=document.getElementById("jsErr");if(b){b.textContent="Xəta: "+e.message+" — səhifəni yeniləyin.";b.style.display="block"}});
+{
+/* ---------- Exam data ---------- */
+const W6162=[
+["cure","v","sağaltmaq"],["cure","n","müalicə"],["global","a","qlobal, dünya üzrə"],["demonstrate","v","nümayiş etdirmək"],["entertain","v","əyləndirmək"],["willingly","x","könüllü şəkildə"],["equal","a","bərabər"],["district","n","rayon, ərazi"],["ache","n","ağrı"],["ache","v","ağrımaq"],["big","a","böyük"],["usually","x","adətən"],["bracelet","n","bilərzik"],["regret","v","peşman olmaq"],["regret","n","peşmançılıq"],["to my surprise","x","mənə təəccüblü gəlir"],["hobby","n","hobbi"],["avoid","v","çəkinmək, uzaq durmaq"],["devoted","a","sadiq"],["to sum up","x","qısası, yekunda"],["cathedral","n","kilsə, katedral"],["guard","n","gözətçi"],["guard","v","qorumaq"],["charming","a","cazibədar"],["attentive","a","diqqətli"],["example","n","nümunə"],["fireplace","n","ocaq yeri, kamin"],["respond","v","cavab vermək"],["convict","v","məhkum etmək"],["fairy","n","pəri, sehrli varlıq"],["collar","n","yaxalıq, boyunbağı"],
+["gossip","n","qeybət"],["gossip","v","qeybət etmək"],["exhausted","a","yorğun, taqətsiz"],["suffer","v","əziyyət çəkmək"],["orange","n","portağal"],["orange","a","narıncı"],["sneeze","v","asqırmaq"],["resist","v","müqavimət göstərmək"],["phobia","n","fobiya, qorxu"],["fashionable","a","dəbli, dəbə uyğun"],["before","x","əvvəl, qarşısında"],["sack","n","kisə, torba"],["inattentive","a","diqqətsiz"],["paint","n","boya"],["paint","v","boyamaq"],["determined","a","qətiyyətli"],["be annoyed","v","əsəbiləşmək"],["luggage","n","baqaj, yük"],["possess","v","sahib olmaq"],["nurse","n","tibb bacısı"],["each other","x","bir-birini, bir-birinə"],["remedy","n","dərman, çarə"],["hospitable","a","qonaqpərvər"],["assemble","v","topla(ş)maq"],["tailor","n","dərzi"],["be situated","v","yerləşmək"],["mention","v","qeyd etmək"],["matter","n","məsələ"],["gloomy","a","qəmgin, kədərli"],["rob","v","qarət etmək"],["path","n","cığır, yol"]];
+const W2326=[
+["sell","v","satmaq"],["bucket","n","vedrə"],["colorful","a","rəngarəng"],["pay","v","ödəmək"],["see smb off","v","yola salmaq"],["mud","n","palçıq"],["exciting","a","çox maraqlı"],["cotton","n","pambıq"],["disturb","v","narahat etmək"],["to-do list","n","ediləcəklər siyahısı"],["rope","n","ip"],["free","a","pulsuz, azad"],["free","v","azad etmək"],["voice","n","səs"],["international","a","beynəlxalq"],["storm","n","fırtına"],["grow","v","böyü(t)mək"],["adventure","n","macəra"],["wake","v","oyanmaq, oyatmaq"],["be in danger","v","təhlükədə olmaq"],["chance","n","şans, fürsət"],["wild","a","vəhşi, yabanı"],["push","v","itələmək"],["take place","v","baş vermək"],["generous","a","səxavətli"],["read","v","oxumaq"],["store","v","saxlamaq"],["store","n","dükan"],["flu","n","qrip"],
+["next time","x","növbəti dəfə"],["mix","v","qarışdırmaq"],["mix","n","qarışım"],["flat","a","düz, hamar"],["flat","n","mənzil"],["later","x","sonra"],["whisper","n","pıçıltı"],["whisper","v","pıçıldamaq"],["freeze","v","donmaq, dondurmaq"],["brain","n","beyin"],["even","x","hətta"],["include","v","daxil etmək, ibarət olmaq"],["trust","n","güvən"],["trust","v","güvənmək"],["confident","a","özünə inamlı"],["inside","x","içəridə"],["rule","v","idarə etmək"],["rule","n","qayda"],["dirty","a","çirkli"],["ago","x","əvvəl"],["distance","n","məsafə"],["excellent","a","əla"],["just","x","elə indi, sadəcə"],["onion","n","soğan"],["calm down","v","sakitləşmək"],["seed","n","toxum"],["volcano","n","vulkan"],["wind","n","külək"],
+["unimportant","a","əhəmiyyətsiz"],["appear","v","görünmək"],["Would you like","x","İstərdinizmi?"],["say","v","demək"],["polite","a","nəzakətli"],["tree","n","ağac"],["schedule","n","cədvəl"],["schedule","v","planlaşdırmaq"],["buy","v","almaq"],["also","x","həmçinin"],["chat","v","söhbət etmək"],["chat","n","söhbət"],["the whole","a","bütöv, tam"],["take time","v","vaxt aparmaq"],["imagine","v","təsəvvür etmək"],["skin","n","dəri"],["stupid","a","axmaq"],["discover","v","kəşf etmək"],["a glass of","x","bir stəkan (nə isə)"],["earn","v","qazanmaq"],["ant","n","qarışqa"],["bird","n","quş"],["fly","v","uçmaq"],["loose","a","boş, gevşək"],["all over the world","x","bütün dünyada"],["cabbage","n","kələm"],["at the weekend","x","həftə sonunda"],["aunt","n","xala, bibi"],["pour","v","tökmək, süzmək"],["(at) night","x","gecə"],["company","n","şirkət"],
+["impolite","a","nəzakətsiz"],["be on a trip","v","səfərdə olmaq"],["pool","n","hovuz"],["huge","a","nəhəng, iri"],["kick","v","təpik vurmaq"],["lab","n","laboratoriya"],["be cold","v","üşümək"],["monkey","n","meymun"],["contest","v","etiraz etmək, yarışmaq"],["contest","n","yarış"],["sit","v","oturmaq"],["feel bored","v","sıxılmaq"],["science","n","elm"],["empty","a","boş"],["put","v","qoymaq"],["be scared","v","qorxmaq"],["leg","n","ayaq"],["faraway","a","uzaq"],["get to","v","çatmaq"],["I hope","x","Ümid edirəm ki"],["I agree","x","Razıyam"],["cartoon","n","cizgi filmi"],["safe","a","təhlükəsiz"],["enter","v","daxil olmaq"],["book a flight","v","uçuş bron etmək"],["museum","n","muzey"],["kitchen","n","mətbəx"],["treat","v","müalicə etmək, davranmaq"],["treat","n","hədiyyə"]];
+const EX=[
+ {id:"2326",title:"Söz imtahanı 23-26",units:"Unit 23–26",badge:"23<br>26",W:W2326,old:null,
+  Q:["disturb","generous","adventure","see smb off","confident","whisper|v","distance","include","take place","storm","excellent","freeze","schedule|n","imagine","polite","discover","earn","brain","wild","calm down","seed","trust|v","international","pour","skin","impolite","huge","be scared","contest|n","feel bored","faraway","kitchen","book a flight","even","cotton","rule|n","appear","unimportant","cabbage","ago"]},
+ {id:"6162",title:"Söz imtahanı 61-62",units:"Unit 61–62",badge:"61<br>62",W:W6162,old:"sb_we6162_v1",
+  Q:["avoid","exhausted","luggage","regret|v","hospitable","remedy","resist","determined","district","possess","gloomy","cathedral","entertain","willingly","tailor","mention","devoted","fireplace","suffer","attentive","to sum up","respond","path","demonstrate","charming"]}];
+const POS={v:"feil",n:"isim",a:"sifət",x:"zərf / ifadə"};
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuf(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const toks=s=>s.toLocaleLowerCase("az").split(/\s*[,;]\s*/);
+const NEAR={"remedy":["müalicə"],"cure":["dərman, çarə"]};
+for(const E of EX){const seed=+E.id;
+  E.qs=E.Q.map((k,qi)=>{const[w0,p0]=k.split("|"),i=E.W.findIndex(r=>r[0]===w0&&(!p0||r[1]===p0)),[w,p,t]=E.W[i],r=rng(seed+qi*97),tt=toks(t);
+    const pool=shuf(E.W.filter((x,j)=>j!==i&&x[1]===p&&x[2]!==t&&!(NEAR[w]||[]).includes(x[2])&&!toks(x[2]).some(z=>tt.includes(z))).map(x=>x[2]),r);
+    return{w,p,t,o:shuf([t,...pool.slice(0,4)],r)}});
+  E.n=E.qs.length;E.key=E.old||"sb_we_"+E.id}
+const exam=id=>EX.find(e=>e.id===id);
+/* Google Apps Script veb-tətbiqinin linki (…/exec) */
+const API="https://script.google.com/macros/s/AKfycbzMU4jNVlpEOFe0UTHqgQ9voc72D1av992iUKF5g2XcSL8cEiUwVk7e0-IimPe9_O6N/exec";
+const SEC=10,PK="sb_we_profile",QK="sb_we_pending";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const ls=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let P=lg(PK),E=null,S=null,timer=0,busy=false,openBlock=null;
+if(!P){const o=lg("sb_we6162_v1");if(o&&o.n)P={n:o.n,g:o.g}}
+function show(v){for(const x of["vStart","vMenu","vQuiz","vDone","vLogin","vPanel"])$(x).classList.toggle("hide",x!==v);try{scrollTo(0,0)}catch(e){}}
+function hash(s,id){let h=2166136261;for(const c of s+"SB-25890-"+id){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
+function b64(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function unb64(s){s=s.replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(decodeURIComponent(escape(atob(s))))}
+const ord=n=>n+"-ci";
+const saveS=()=>ls(E.key,S);
+
+/* ---------- Student flow ---------- */
+$("fStart").addEventListener("submit",e=>{e.preventDefault();
+  const n=$("iName").value.trim().replace(/\s+/g," "),g=$("iGroup").value.trim().toUpperCase().replace(/\s+/g,"");
+  if(n.length<2){$("eStart").textContent="Adını yaz.";return}
+  if(!g){$("eStart").textContent="Qrupunun adını yaz (məsələn: N16.2).";return}
+  P={n,g};ls(PK,P);menu()});
+$("bChange").addEventListener("click",()=>{$("iName").value=P.n;$("iGroup").value=P.g;$("eStart").textContent="";show("vStart")});
+function state(x){const s=lg(x.key);return s&&s.n===P.n&&s.g===P.g?s:null}
+function menu(id){show("vMenu");$("mHi").textContent=`Salam, ${P.n} · ${P.g}`;if(id!==undefined)openBlock=id;
+  $("mBlocks").innerHTML=EX.map(x=>{const s=state(x),done=s&&s.st!==false&&s.i>=x.n,at=s?(s.at||1)+(done?1:0):1,op=openBlock===x.id;
+    const last=done?`<p class="mres">Son nəticə (${ord(s.at||1)} cəhd): ${s.a.filter(v=>v===1).length}/${x.n} · ${Math.round(s.a.filter(v=>v===1).length/x.n*100)}%</p>`:"";
+    return`<div class="card" style="padding:0;overflow:hidden"><button class="blk" data-b="${x.id}" aria-expanded="${op}"><span class="bi">${x.badge}</span>
+      <span style="flex:1;text-align:left"><b style="display:block;font-size:20px">${x.title}</b><span style="color:var(--mut);font-weight:600;font-size:14px">${x.units} · ${x.n} sual · ${ord(at)} cəhd</span></span><span class="chev">›</span></button>
+      <div class="${op?"":"hide"}" style="padding:0 20px 20px">${last}<ul class="rules"><li>${x.n} sual var, hər suala 10 saniyə vaxt verilir.</li><li>Cavabı seçən kimi növbəti suala keçirsən.</li><li>Geri qayıtmaq olmur. Səhifəni yeniləsən, həmin sual səhv sayılır.</li></ul>
+      <button class="pri" data-go="${x.id}">Başla</button>${done?`<button class="sec" data-res="${x.id}" style="width:100%;margin-top:10px">Son nəticəni göstər</button>`:""}</div></div>`}).join("")}
+$("mBlocks").addEventListener("click",e=>{const b=e.target.closest("[data-b]"),g=e.target.closest("[data-go]"),r=e.target.closest("[data-res]");
+  if(b){openBlock=openBlock===b.dataset.b?null:b.dataset.b;menu()}
+  else if(g){E=exam(g.dataset.go);const s=state(E),done=s&&s.st!==false&&s.i>=E.n;
+    S={n:P.n,g:P.g,i:0,a:[],cur:-1,t:Date.now(),at:s?(s.at||1)+(done?1:0):1,st:true};saveS();ask()}
+  else if(r){E=exam(r.dataset.res);S=state(E);finish()}});
+
+function ask(){
+  if(S.cur===S.i&&S.a.length===S.i){S.a.push(-1);S.i++;saveS()}
+  if(S.i>=E.n)return finish();
+  S.cur=S.i;saveS();busy=false;
+  const q=E.qs[S.i];show("vQuiz");
+  $("qNum").textContent=`Sual ${S.i+1} / ${E.n}`;$("qWord").textContent=q.w;$("qPos").textContent=POS[q.p];
+  $("qOpts").innerHTML=q.o.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("");
+  $("qProg").innerHTML=E.qs.map((_,k)=>`<b class="${k<S.a.length?(S.a[k]===1?"o":"x"):""}"></b>`).join("");
+  const t0=performance.now();cancelAnimationFrame(timer);
+  const tick=now=>{const left=Math.max(0,SEC-(now-t0)/1000);$("qBar").style.width=(left/SEC*100)+"%";
+    const s=Math.ceil(left);$("qSec").textContent=s;$("qSec").classList.toggle("low",s<=3);
+    if(left<=0)return pick(-1);timer=requestAnimationFrame(tick)};
+  timer=requestAnimationFrame(tick)}
+function pick(k){if(busy)return;busy=true;cancelAnimationFrame(timer);
+  const q=E.qs[S.i],ok=k>=0&&q.o[k]===q.t,btn=[...$("qOpts").children];
+  btn.forEach((b,j)=>{if(q.o[j]===q.t)b.classList.add("ok");else if(j===k)b.classList.add("bad")});
+  S.a.push(ok?1:0);S.i++;saveS();setTimeout(ask,ok?450:900)}
+$("qOpts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)});
+
+function finish(){
+  const sc=S.a.filter(x=>x===1).length,pct=Math.round(sc/E.n*100),wr=S.a.map((x,k)=>x===1?-1:k).filter(k=>k>=0),at=S.at||1;
+  show("vDone");$("dExam").textContent=E.title;$("dWho").textContent=`${S.n} · ${S.g}`;$("dPct").textContent=pct+"%";$("dScore").textContent=`${sc} / ${E.n} düz cavab`;
+  $("bRetry").textContent=`Yenidən başla (${ord(at+1)} cəhd)`;$("bRetry").dataset.sure="";
+  $("dWrongBox").classList.toggle("hide",!wr.length);
+  $("dWrong").innerHTML=wr.map(k=>`<li><span>${esc(E.qs[k].w)}</span><span>${esc(E.qs[k].t)}</span></li>`).join("");
+  const id=E.id+"-"+S.t+"-"+hash(S.n+S.g,E.id);
+  if(!S.sent){S.sent=1;saveS();queue({id,e:E.id,n:S.n,g:S.g,a:at,s:sc,q:E.n,w:wr,t:S.t})}
+  flush()}
+const qget=()=>lg(QK)||[];
+function queue(r){const q=qget();if(!q.some(x=>x.id===r.id)){q.push(r);ls(QK,q)}}
+let sending=false;
+async function flush(){const box=$("dSend"),q=qget();
+  const st=(c,t)=>{box.className="sent "+c;box.textContent=t;$("bResend").classList.toggle("hide",c!=="bad")};
+  if(!q.length){st("ok","✓ Nəticə müəllimə göndərildi");return}
+  if(sending)return;sending=true;st("","Nəticə müəllimə göndərilir…");
+  for(const r of q){try{await fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(r)});
+      ls(QK,qget().filter(x=>x.id!==r.id))}catch(e){}}
+  sending=false;
+  if(qget().length)st("bad","İnternet yoxdur, nəticə göndərilmədi. İnterneti yoxlayıb \"Yenidən göndər\"ə bas.");else st("ok","✓ Nəticə müəllimə göndərildi")}
+$("bResend").addEventListener("click",flush);
+$("bRetry").addEventListener("click",()=>{const b=$("bRetry");
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Əminsən? Başlamaq üçün yenidən toxun";return}
+  S={n:S.n,g:S.g,i:0,a:[],cur:-1,t:Date.now(),at:(S.at||1)+1,st:true};saveS();ask()});
+$("bMenu").addEventListener("click",()=>menu(null));
+
+/* ---------- Teacher panel ---------- */
+let R=[],selE=EX[0].id,sel=null,openId=null,TK="",poll=0;
+const eOf=r=>String(r.e||"6162");
+$("bTeacher").addEventListener("click",()=>{$("iCode").value="";$("eLogin").textContent="";show("vLogin");$("iCode").focus()});
+document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{clearInterval(poll);route()}));
+async function load(){const r=await fetch(API+"?key="+encodeURIComponent(TK)+"&_="+Date.now());const j=await r.json();if(!j.ok)throw new Error(j.error||"kod");return j.rows||[]}
+$("fLogin").addEventListener("submit",async e=>{e.preventDefault();TK=$("iCode").value.trim();$("eLogin").textContent="Yoxlanılır…";
+  try{R=await load()}catch(x){$("eLogin").textContent=x.message==="kod"?"Kod yanlışdır.":"Bağlantı alınmadı, interneti yoxlayın.";return}
+  show("vPanel");stamp();draw();clearInterval(poll);poll=setInterval(refresh,30000)});
+function stamp(){$("pStore").textContent="Son yenilənmə: "+new Date().toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})+" · hər 30 saniyədən bir avtomatik yenilənir"}
+async function refresh(){try{R=await load();stamp();draw()}catch(e){$("pStore").textContent="Yenilənmədi, interneti yoxlayın."}}
+$("bRefresh").addEventListener("click",refresh);
+function draw(){
+  $("pExams").innerHTML=EX.map(x=>`<button class="chip${x.id===selE?" on":""}" data-e="${x.id}">${x.title.replace("Söz imtahanı ","")} · ${R.filter(r=>eOf(r)===x.id).length}</button>`).join("");
+  const x=exam(selE),RR=R.filter(r=>eOf(r)===selE);
+  const gs=[...new Set(RR.map(r=>r.g))].sort();if(!gs.includes(sel))sel=gs[0]||null;
+  $("pGroups").innerHTML=gs.length?gs.map(g=>`<button class="chip${g===sel?" on":""}" data-g="${esc(g)}">${esc(g)} · ${RR.filter(r=>r.g===g).length}</button>`).join(""):`<p class="hint">${x.title} üzrə hələ nəticə yoxdur.</p>`;
+  const by={};for(const r of RR.filter(r=>r.g===sel)){const k=r.n.toLocaleLowerCase("az").replace(/\s+/g," ");(by[k]=by[k]||[]).push(r)}
+  const studs=Object.entries(by).map(([k,a])=>({k,n:a[0].n,a:a.sort((p,q)=>p.t-q.t)})).sort((p,q)=>p.n.localeCompare(q.n,"az"));
+  const col=p=>p>=80?"var(--ok)":p>=50?"var(--y)":"var(--bad)";
+  $("pList").innerHTML=studs.map(st=>{
+    const head=st.a.map((r,i)=>`<span class="pct">${i?"→ ":""}${Math.round(r.s/x.n*100)}%</span>`).join(" ");
+    const last=Math.round(st.a[st.a.length-1].s/x.n*100);
+    const det=st.a.map((r,i)=>{const p=Math.round(r.s/x.n*100),d=new Date(r.t);
+      return`<div style="margin:8px 0;padding-top:6px;border-top:1px dashed var(--line)"><strong style="color:var(--ink)">${ord(i+1)} cəhd: ${r.s}/${x.n} · ${p}%</strong> <span>(${d.toLocaleDateString("az")} ${d.toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})})</span><br>${r.w.length?"Səhvlər: "+r.w.map(k=>esc(x.qs[k].w)+" — "+esc(x.qs[k].t)).join("; "):"Səhv yoxdur."}<br><button class="del" data-del="${esc(r.id)}">Bu cəhdi sil</button></div>`}).join("");
+    return`<div class="row${st.k===openId?" open":""}" data-id="${esc(st.k)}"><div class="rh"><span class="n">${esc(st.n)}${st.a.length>1?` <small style="color:var(--mut);font-weight:600">· ${st.a.length} cəhd</small>`:""}</span>${head}</div>
+    <div class="meter"><i style="width:${last}%;background:${col(last)}"></i></div><div class="det">${det}</div></div>`}).join("")}
+$("pExams").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(b){selE=b.dataset.e;sel=null;openId=null;draw()}});
+$("pGroups").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(b){sel=b.dataset.g;openId=null;draw()}});
+$("pList").addEventListener("click",async e=>{const d=e.target.closest("[data-del]");
+  if(d){const id=d.dataset.del;if(d.dataset.sure!=="1"){d.dataset.sure="1";d.textContent="Silmək üçün yenidən toxunun";return}
+    try{await fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"delete",key:TK,id})})}catch(e){}
+    R=R.filter(x=>x.id!==id);draw();return}
+  const rh=e.target.closest(".rh"),row=rh&&rh.parentElement;if(row){openId=openId===row.dataset.id?null:row.dataset.id;draw()}});
+
+/* ---------- Start ---------- */
+function route(){
+  if(!P||!P.n)return show("vStart");
+  for(const x of EX){const s=state(x);if(s&&s.st!==false&&s.i<x.n&&s.a){E=x;S=s;return ask()}}
+  menu();if(qget().length)flush()}
+try{route()}catch(e){P=null;show("vStart")}
+}
+</script>
+</body>
+</html>
