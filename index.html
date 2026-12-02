@@ -73,6 +73,7 @@ select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12
 .at .b{flex:1;cursor:pointer}.at .t1{display:flex;gap:8px;justify-content:space-between;font-weight:700}
 .at .t2{font-size:13px;color:var(--mut)}.at .ws{font-size:13px;color:var(--mut);margin-top:4px;display:none}.at.open .ws{display:block}
 .dang{background:var(--bad);color:#fff}
+.mv1{width:auto;min-height:40px;padding:6px 8px;font-size:14px;flex:none;max-width:118px}
 .hide{display:none!important}
 .blocks{display:grid;gap:12px}
 .mres{font-size:14px;color:var(--mut);margin:12px 0 0}
@@ -279,23 +280,47 @@ $("bRetry").addEventListener("click",()=>{const b=$("bRetry");
 $("bMenu").addEventListener("click",()=>menu(null));
 
 /* ---------- Teacher panel ---------- */
+const gone=new Set();
 let R=[],fG="",fE="",openId=null,TK="",poll=0,picked=new Set(),sure=false,fixed=new Set();
 const eOf=r=>String(r.e||"6162");
 const UNK="?";
 const post=b=>fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)});
-$("bTeacher").addEventListener("click",()=>{$("iCode").value="";$("eLogin").textContent="";show("vLogin");$("iCode").focus()});
-document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{clearInterval(poll);route()}));
+$("bTeacher").addEventListener("click",()=>{if(lg(TKK)){autoLogin();return}$("iCode").value="";$("eLogin").textContent="";show("vLogin");$("iCode").focus()});
+document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{clearInterval(poll);if(b.closest("#vPanel")){ls(TKK,"");TK=""}route0()}));
 async function load(){const r=await fetch(API+"?key="+encodeURIComponent(TK)+"&_="+Date.now());const j=await r.json();if(!j.ok)throw new Error(j.error||"kod");
   return (j.rows||[]).filter(r=>r&&r.id).map(r=>{const g0=String(r.g||"?").toUpperCase();return{id:String(r.id),e:String(r.e||"6162"),n:String(r.n||"?"),g0,g:canon(g0)||UNK,a:Number(r.a)||1,s:Number(r.s)||0,
     w:Array.isArray(r.w)?r.w.map(Number):String(r.w||"").split(/[,\s]+/).filter(Boolean).map(Number),t:Number(r.t)||Date.now()}})}
-function autofix(){const by={};for(const r of R)if(r.g!==UNK&&r.g!==r.g0&&!fixed.has(r.id)){(by[r.g]=by[r.g]||[]).push(r.id);fixed.add(r.id)}
-  for(const g in by)post({action:"setgroup",key:TK,ids:by[g],g}).catch(()=>{})}
+/* Köçürmə: yeni sətir yazılır, köhnəsi silinir (Apps Script-in istənilən versiyası ilə işləyir) */
+const MV="sb_we_moves",TKK="sb_we_tk";
+let moves=lg(MV)||{};               /* köhnə id -> yeni sətir */
+const nk=r=>r.n.toLocaleLowerCase("az").replace(/\s+/g," ");
+function applyMoves(rows){const now=Date.now();for(const k in moves)if(now-moves[k].at>864e5*3)delete moves[k];ls(MV,moves);
+  const out=rows.filter(r=>!moves[r.id]&&!gone.has(r.id));
+  for(const k in moves){const m=moves[k].r;if(!out.some(r=>r.id===m.id))out.push({...m})}
+  return out}
+let mq=Promise.resolve();
+function moveRows(list,g){
+  for(const r of list){const base=r.id.split("~")[0],nid=base+"~"+strip(g)+Date.now().toString(36).slice(-3);
+    const nr={...r,id:nid,g,g0:g};moves[r.id]={r:nr,at:Date.now()};
+    for(const k in moves)if(moves[k].r.id===r.id&&k!==r.id){moves[k]={r:nr,at:Date.now()}}
+    R=R.map(x=>x.id===r.id?nr:x);
+    const x=exam(eOf(r));
+    mq=mq.then(()=>post({id:nid,e:eOf(r),n:r.n,g,a:r.a,s:r.s,q:x?x.n:25,w:r.w,t:r.t})).then(()=>post({action:"delete",key:TK,id:r.id})).catch(()=>{})}
+  ls(MV,moves)}
+function autofix(){const l=R.filter(r=>r.g!==UNK&&r.g!==r.g0&&!fixed.has(r.id));l.forEach(r=>fixed.add(r.id));
+  const by={};l.forEach(r=>(by[r.g]=by[r.g]||[]).push(r));for(const g in by)moveRows(by[g],g)}
+function moveStudents(ids,g){const src=fG,who=new Set(R.filter(r=>ids.includes(r.id)).map(nk));
+  const list=R.filter(r=>r.g===src&&who.has(nk(r)));moveRows(list,g);picked.clear();sure=false;draw();
+  $("pStore").textContent=`✓ ${who.size} şagirdin ${list.length} nəticəsi ${g} qrupuna köçürüldü.`}
 $("fLogin").addEventListener("submit",async e=>{e.preventDefault();TK=$("iCode").value.trim();$("eLogin").textContent="Yoxlanılır…";
-  try{R=await load()}catch(x){$("eLogin").textContent=x.message==="kod"?"Kod yanlışdır.":"Bağlantı alınmadı, interneti yoxlayın.";return}
-  show("vPanel");stamp();autofix();draw();clearInterval(poll);poll=setInterval(refresh,30000)});
+  try{R=applyMoves(await load())}catch(x){$("eLogin").textContent=x.message==="kod"?"Kod yanlışdır.":"Bağlantı alınmadı, interneti yoxlayın.";return}
+  ls(TKK,TK);openPanel()});
+function openPanel(){show("vPanel");stamp();autofix();draw();clearInterval(poll);poll=setInterval(refresh,30000)}
+async function autoLogin(){TK=lg(TKK)||"";if(!TK)return false;show("vPanel");$("pStore").textContent="Yüklənir…";
+  try{R=applyMoves(await load());openPanel()}catch(x){if(x.message==="kod"){ls(TKK,"");TK="";route0();}else{$("pStore").textContent="Bağlantı alınmadı, interneti yoxlayın. «Yenilə» basın.";clearInterval(poll);poll=setInterval(refresh,30000)}}
+  return true}
 function stamp(){$("pStore").textContent="Son yenilənmə: "+new Date().toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})+" · hər 30 saniyədən bir avtomatik yenilənir"}
-async function refresh(){try{const n=await load();R=n.filter(r=>!gone.has(r.id));stamp();autofix();draw()}catch(e){$("pStore").textContent="Yenilənmədi, interneti yoxlayın."}}
-const gone=new Set();
+async function refresh(){try{R=applyMoves(await load());stamp();autofix();draw()}catch(e){$("pStore").textContent="Yenilənmədi, interneti yoxlayın."}}
 $("bRefresh").addEventListener("click",refresh);
 function draw(){try{draw0()}catch(e){$("pList").innerHTML='<p class="err">Xəta: '+esc(e.message)+'</p>'}}
 function draw0(){
@@ -324,22 +349,19 @@ function draw0(){
     const wt=r.s>=x.n?"Səhv yoxdur.":ws.length?"Səhvlər: "+ws.map(k=>esc(x.qs[k].w)+" — "+esc(x.qs[k].t)).join("; "):"Səhv sözlər qeydə alınmayıb.";
     return`<div class="at${r.id===openId?" open":""}"><input type="checkbox" data-pick="${esc(r.id)}"${picked.has(r.id)?" checked":""} aria-label="Seç">
       <div class="b" data-open="${esc(r.id)}"><div class="t1"><span>${esc(r.n)} · ${ord(atn(r))} cəhd</span><span style="color:${col(p)};white-space:nowrap">${r.s}/${x.n} · ${p}%</span></div>
-      <div class="t2">${d.toLocaleDateString("az")} ${d.toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})}${fG===UNK?" · yazılan qrup: "+esc(r.g0):""}</div><div class="ws">${wt}</div></div></div>`}).join("")}
+      <div class="t2">${d.toLocaleDateString("az")} ${d.toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})}${fG===UNK?" · yazılan qrup: "+esc(r.g0):""}</div><div class="ws">${wt}</div></div>
+      <select class="mv1" data-mv="${esc(r.id)}" aria-label="Qrupu dəyiş"><option value="">${fG===UNK?"Qrup seç":"Qrupu dəyiş"}</option>${GROUPS.filter(g=>g!==fG).map(g=>`<option>${g}</option>`).join("")}</select></div>`}).join("")}
 $("fG").addEventListener("change",e=>{fG=e.target.value;fE="";picked.clear();sure=false;openId=null;draw()});
 $("fE").addEventListener("change",e=>{fE=e.target.value;picked.clear();sure=false;openId=null;draw()});
-$("pList").addEventListener("change",e=>{const c=e.target.closest("[data-pick]");if(!c)return;c.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick);sure=false;draw()});
+$("pList").addEventListener("change",e=>{const m=e.target.closest("[data-mv]");if(m){if(m.value)moveStudents([m.dataset.mv],m.value);return}
+  const c=e.target.closest("[data-pick]");if(!c)return;c.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick);sure=false;draw()});
 $("pList").addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o){openId=openId===o.dataset.open?null:o.dataset.open;draw()}});
 $("pBar").addEventListener("click",async e=>{
   if(e.target.id==="bAll"){const ids=[...document.querySelectorAll("[data-pick]")].map(c=>c.dataset.pick);if(picked.size===ids.length)picked.clear();else ids.forEach(i=>picked.add(i));sure=false;draw()}
   if(e.target.id==="bDel"){if(!sure){sure=true;draw();return}
     const ids=[...picked];picked.clear();sure=false;ids.forEach(i=>gone.add(i));R=R.filter(r=>!gone.has(r.id));draw();
     for(const id of ids){try{await post({action:"delete",key:TK,id})}catch(x){}}}});
-$("pBar").addEventListener("change",async e=>{if(e.target.id!=="mvG"||!e.target.value)return;const g=e.target.value,ids=[...picked];
-  const nk=r=>r.n.toLocaleLowerCase("az").replace(/\s+/g," "),who=new Set(R.filter(r=>picked.has(r.id)).map(nk)),src=fG;
-  R.forEach(r=>{if(r.g===src&&who.has(nk(r))&&!ids.includes(r.id))ids.push(r.id)});
-  R.forEach(r=>{if(ids.includes(r.id)){r.g=g;r.g0=g}});picked.clear();fG=g;fE="";draw();
-  $("pStore").textContent=`${who.size} şagirdin ${ids.length} nəticəsi ${g} qrupuna köçürüldü.`;
-  try{await post({action:"setgroup",key:TK,ids,g})}catch(x){}});
+$("pBar").addEventListener("change",e=>{if(e.target.id!=="mvG"||!e.target.value)return;moveStudents([...picked],e.target.value)});
 
 /* ---------- Start ---------- */
 function route(){
@@ -347,7 +369,8 @@ function route(){
   if(!GROUPS.includes(P.g)){const c=canon(P.g);if(c){P.g=c;ls(PK,P)}else{$("iName").value=P.n;$("eStart").textContent="Qrupunu siyahıdan seç.";return show("vStart")}}
   for(const x of EX){const s=state(x);if(s&&s.st!==false&&s.i<x.n&&s.a){E=x;S=s;return ask()}}
   menu();if(qget().length)flush()}
-try{route()}catch(e){P=null;show("vStart")}
+function route0(){try{route()}catch(e){P=null;show("vStart")}}
+if(lg(TKK)){autoLogin()}else route0();
 }
 </script>
 </body>
