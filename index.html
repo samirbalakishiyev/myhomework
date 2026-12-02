@@ -401,6 +401,13 @@ function route(){
   menu();if(!P.t&&qget().length)flush()}
 $("bHome").addEventListener("click",()=>{clearInterval(poll);edit=false;$("eBar").classList.add("hide");route0()});
 $("vMenu").addEventListener("click",e=>{if(e.target.id==="bToPanel")autoLogin()});
+/* Avtomatik yeniləmə: saytın yeni versiyası varsa (test getmirsə) səhifə özü yenilənir */
+const VER="v2026-12-02-7";
+async function checkVer(){try{if(!$("vQuiz").classList.contains("hide"))return;
+  const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text(),m=t.match(/const VER="([^"]+)"/);
+  if(m&&m[1]!==VER){const k="sb_ver_rl";if(sessionStorage.getItem(k)===m[1])return;sessionStorage.setItem(k,m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}}
+setTimeout(checkVer,1500);setInterval(checkVer,120000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});
 function route0(){try{route()}catch(e){P=null;show("vStart")}}
 if(lg(TKK)){autoLogin()}else route0();
 }
