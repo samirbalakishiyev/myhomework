@@ -268,14 +268,17 @@ let R=[],selE=EX[0].id,sel=null,openId=null,TK="",poll=0;
 const eOf=r=>String(r.e||"6162");
 $("bTeacher").addEventListener("click",()=>{$("iCode").value="";$("eLogin").textContent="";show("vLogin");$("iCode").focus()});
 document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{clearInterval(poll);route()}));
-async function load(){const r=await fetch(API+"?key="+encodeURIComponent(TK)+"&_="+Date.now());const j=await r.json();if(!j.ok)throw new Error(j.error||"kod");return j.rows||[]}
+async function load(){const r=await fetch(API+"?key="+encodeURIComponent(TK)+"&_="+Date.now());const j=await r.json();if(!j.ok)throw new Error(j.error||"kod");
+  return (j.rows||[]).filter(r=>r&&r.id).map(r=>({id:String(r.id),e:String(r.e||"6162"),n:String(r.n||"?"),g:String(r.g||"?").toUpperCase(),a:Number(r.a)||1,s:Number(r.s)||0,
+    w:Array.isArray(r.w)?r.w.map(Number):String(r.w||"").split(/[,\s]+/).filter(Boolean).map(Number),t:Number(r.t)||Date.now()}))}
 $("fLogin").addEventListener("submit",async e=>{e.preventDefault();TK=$("iCode").value.trim();$("eLogin").textContent="Yoxlanılır…";
   try{R=await load()}catch(x){$("eLogin").textContent=x.message==="kod"?"Kod yanlışdır.":"Bağlantı alınmadı, interneti yoxlayın.";return}
   show("vPanel");stamp();draw();clearInterval(poll);poll=setInterval(refresh,30000)});
 function stamp(){$("pStore").textContent="Son yenilənmə: "+new Date().toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})+" · hər 30 saniyədən bir avtomatik yenilənir"}
 async function refresh(){try{R=await load();stamp();draw()}catch(e){$("pStore").textContent="Yenilənmədi, interneti yoxlayın."}}
 $("bRefresh").addEventListener("click",refresh);
-function draw(){
+function draw(){try{draw0()}catch(e){$("pList").innerHTML='<p class="err">Xəta: '+esc(e.message)+'</p>'}}
+function draw0(){
   $("pExams").innerHTML=EX.map(x=>`<button class="chip${x.id===selE?" on":""}" data-e="${x.id}">${x.title.replace("Söz imtahanı ","")} · ${R.filter(r=>eOf(r)===x.id).length}</button>`).join("");
   const x=exam(selE),RR=R.filter(r=>eOf(r)===selE);
   const gs=[...new Set(RR.map(r=>r.g))].sort();if(!gs.includes(sel))sel=gs[0]||null;
@@ -287,7 +290,7 @@ function draw(){
     const head=st.a.map((r,i)=>`<span class="pct">${i?"→ ":""}${Math.round(r.s/x.n*100)}%</span>`).join(" ");
     const last=Math.round(st.a[st.a.length-1].s/x.n*100);
     const det=st.a.map((r,i)=>{const p=Math.round(r.s/x.n*100),d=new Date(r.t);
-      return`<div style="margin:8px 0;padding-top:6px;border-top:1px dashed var(--line)"><strong style="color:var(--ink)">${ord(i+1)} cəhd: ${r.s}/${x.n} · ${p}%</strong> <span>(${d.toLocaleDateString("az")} ${d.toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})})</span><br>${r.w.length?"Səhvlər: "+r.w.map(k=>esc(x.qs[k].w)+" — "+esc(x.qs[k].t)).join("; "):"Səhv yoxdur."}<br><button class="del" data-del="${esc(r.id)}">Bu cəhdi sil</button></div>`}).join("");
+      return`<div style="margin:8px 0;padding-top:6px;border-top:1px dashed var(--line)"><strong style="color:var(--ink)">${ord(i+1)} cəhd: ${r.s}/${x.n} · ${p}%</strong> <span>(${d.toLocaleDateString("az")} ${d.toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})})</span><br>${(()=>{const ws=(Array.isArray(r.w)?r.w:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<x.n);return r.s>=x.n?"Səhv yoxdur.":ws.length?"Səhvlər: "+ws.map(k=>esc(x.qs[k].w)+" — "+esc(x.qs[k].t)).join("; "):"Səhv sözlər qeydə alınmayıb."})()}<br><button class="del" data-del="${esc(r.id)}">Bu cəhdi sil</button></div>`}).join("");
     return`<div class="row${st.k===openId?" open":""}" data-id="${esc(st.k)}"><div class="rh"><span class="n">${esc(st.n)}${st.a.length>1?` <small style="color:var(--mut);font-weight:600">· ${st.a.length} cəhd</small>`:""}</span>${head}</div>
     <div class="meter"><i style="width:${last}%;background:${col(last)}"></i></div><div class="det">${det}</div></div>`}).join("")}
 $("pExams").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(b){selE=b.dataset.e;sel=null;openId=null;draw()}});
