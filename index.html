@@ -79,6 +79,7 @@ select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12
 .at.ed{cursor:pointer}.at .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
 .at.sel{background:var(--g2)}.at.sel .ck{background:var(--g);border-color:var(--g)}
 .mv1{width:auto;min-height:40px;padding:6px 8px;font-size:14px;flex:none;max-width:118px}
+.tbn{display:block;background:var(--y);color:#10241a;padding:10px 12px;border-radius:12px;font-weight:700}
 .hide{display:none!important}
 .blocks{display:grid;gap:12px}
 .mres{font-size:14px;color:var(--mut);margin:12px 0 0}
@@ -150,7 +151,7 @@ select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12
   </section>
 
   <section id="vPanel" class="card hide">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:22px">Müəllim paneli</h2><button class="tlink" data-back>Çıxış</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:22px">Müəllim paneli</h2><span><button class="tlink" id="bHome">Ana səhifə</button> <button class="tlink" data-back>Çıxış</button></span></div>
     <div class="hint" id="pStore"></div>
     <button class="sec" id="bRefresh" style="width:100%;margin-top:12px">Yenilə</button>
     <div class="filt">
@@ -229,7 +230,11 @@ $("fStart").addEventListener("submit",e=>{e.preventDefault();
   P={n,g};ls(PK,P);menu()});
 $("bChange").addEventListener("click",()=>{$("iName").value=P.n;$("iGroup").value=GROUPS.includes(P.g)?P.g:"";$("eStart").textContent="";show("vStart")});
 function state(x){const s=lg(x.key);return s&&s.n===P.n&&s.g===P.g?s:null}
-function menu(id){show("vMenu");$("mHi").textContent=`Salam, ${P.n} · ${P.g}`;if(id!==undefined)openBlock=id;
+const TP={n:"Müəllim",g:"Müəllim",t:1};
+function menu(id){show("vMenu");
+  if(P.t)$("mHi").innerHTML=`<span class="tbn">Müəllim baxışı · testləri yoxlaya bilərsiniz, nəticə göndərilmir</span><button class="pri" id="bToPanel" style="margin:10px 0 0">← Müəllim panelinə qayıt</button>`;
+  else $("mHi").textContent=`Salam, ${P.n} · ${P.g}`;
+  $("bChange").classList.toggle("hide",!!P.t);if(id!==undefined)openBlock=id;
   $("mBlocks").innerHTML=EX.map(x=>{const s=state(x),done=s&&s.st!==false&&s.i>=x.n,at=s?(s.at||1)+(done?1:0):1,op=openBlock===x.id;
     const last=done?`<p class="mres">Son nəticə (${ord(s.at||1)} cəhd): ${s.a.filter(v=>v===1).length}/${x.n} · ${Math.round(s.a.filter(v=>v===1).length/x.n*100)}%</p>`:"";
     return`<div class="card" style="padding:0;overflow:hidden"><button class="blk" data-b="${x.id}" aria-expanded="${op}"><span class="bi">${x.badge}</span>
@@ -268,6 +273,7 @@ function finish(){
   $("dWrongBox").classList.toggle("hide",!wr.length);
   $("dWrong").innerHTML=wr.map(k=>`<li><span>${esc(E.qs[k].w)}</span><span>${esc(E.qs[k].t)}</span></li>`).join("");
   const id=E.id+"-"+S.t+"-"+hash(S.n+S.g,E.id);
+  if(P&&P.t){const b=$("dSend");b.className="sent";b.textContent="Müəllim baxışı: nəticə göndərilmədi.";$("bResend").classList.add("hide");return}
   if(!S.sent){S.sent=1;saveS();queue({id,e:E.id,n:S.n,g:S.g,a:at,s:sc,q:E.n,w:wr,t:S.t})}
   flush()}
 const qget=()=>lg(QK)||[];
@@ -388,10 +394,13 @@ $("eBar").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="nNam
 
 /* ---------- Start ---------- */
 function route(){
+  if(lg(TKK))P=TP;else if(P&&P.t)P=lg(PK);
   if(!P||!P.n)return show("vStart");
-  if(!GROUPS.includes(P.g)){const c=canon(P.g);if(c){P.g=c;ls(PK,P)}else{$("iName").value=P.n;$("eStart").textContent="Qrupunu siyahıdan seç.";return show("vStart")}}
+  if(!P.t&&!GROUPS.includes(P.g)){const c=canon(P.g);if(c){P.g=c;ls(PK,P)}else{$("iName").value=P.n;$("eStart").textContent="Qrupunu siyahıdan seç.";return show("vStart")}}
   for(const x of EX){const s=state(x);if(s&&s.st!==false&&s.i<x.n&&s.a){E=x;S=s;return ask()}}
-  menu();if(qget().length)flush()}
+  menu();if(!P.t&&qget().length)flush()}
+$("bHome").addEventListener("click",()=>{clearInterval(poll);edit=false;$("eBar").classList.add("hide");route0()});
+$("vMenu").addEventListener("click",e=>{if(e.target.id==="bToPanel")autoLogin()});
 function route0(){try{route()}catch(e){P=null;show("vStart")}}
 if(lg(TKK)){autoLogin()}else route0();
 }
