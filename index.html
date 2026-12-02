@@ -360,7 +360,7 @@ function draw0(){
   $("pList").innerHTML=rows.map(r=>{const p=Math.round(r.s/x.n*100),d=new Date(r.t),ws=r.w.filter(k=>Number.isInteger(k)&&k>=0&&k<x.n),on=picked.has(r.id);
     const wt=r.s>=x.n?"Səhv yoxdur.":ws.length?"Səhvlər: "+ws.map(k=>esc(x.qs[k].w)+" — "+esc(x.qs[k].t)).join("; "):"Səhv sözlər qeydə alınmayıb.";
     return`<div class="at${edit?" ed":""}${on?" sel":""}${!edit&&r.id===openId?" open":""}" data-row="${esc(r.id)}">${edit?`<span class="ck">${on?"✓":""}</span>`:""}
-      <div class="b"><div class="t1"><span>${esc(r.n)} · ${ord(atn(r))} cəhd</span><span style="color:${col(p)};white-space:nowrap">${r.s}/${x.n} · ${p}%</span></div>
+      <div class="b"><div class="t1"><span>${esc(r.n)}${atn(r)>1?" · "+ord(atn(r))+" cəhd":""}</span><span style="color:${col(p)};white-space:nowrap">${r.s}/${x.n} · ${p}%</span></div>
       <div class="t2">${d.toLocaleDateString("az")} ${d.toLocaleTimeString("az",{hour:"2-digit",minute:"2-digit"})}${fG===UNK?" · yazılan qrup: "+esc(r.g0):""}</div><div class="ws">${wt}</div></div></div>`}).join("");
   drawBar(rows)}
 function drawBar(rows){
@@ -402,7 +402,7 @@ function route(){
 $("bHome").addEventListener("click",()=>{clearInterval(poll);edit=false;$("eBar").classList.add("hide");route0()});
 $("vMenu").addEventListener("click",e=>{if(e.target.id==="bToPanel")autoLogin()});
 /* Avtomatik yeniləmə: saytın yeni versiyası varsa (test getmirsə) səhifə özü yenilənir */
-const VER="v2026-12-02-7";
+const VER="v2026-12-02-8";
 async function checkVer(){try{if(!$("vQuiz").classList.contains("hide"))return;
   const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text(),m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER){const k="sb_ver_rl";if(sessionStorage.getItem(k)===m[1])return;sessionStorage.setItem(k,m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}}
